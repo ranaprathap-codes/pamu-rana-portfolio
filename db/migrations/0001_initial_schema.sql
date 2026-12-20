@@ -230,7 +230,7 @@ create table if not exists public.contact_messages (
   name text not null check (char_length(trim(name)) between 2 and 100),
   email text not null check (char_length(trim(email)) between 5 and 200),
   subject text not null check (char_length(trim(subject)) between 2 and 200),
-  message text not null check (char_length(trim(message)) between 10 and 5000),
+  message text not null check (char_length(trim(message)) between 3 and 5000),
   status text not null default 'unread' check (status in ('unread', 'read', 'archived')),
   ip_hash text,
   created_at timestamptz not null default now()
