@@ -12,7 +12,9 @@ export function getDatabaseUrl(): string | null {
     process.env.DATABASE_URL_POOLED ||
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL;
-  return url && url.trim().length > 0 ? url.trim() : null;
+  if (!url || url.trim().length === 0) return null;
+  // Normalize sslmode=require to verify-full to silence pg-connection-string warning
+  return url.trim().replace(/sslmode=require\b/i, 'sslmode=verify-full');
 }
 
 export function isDatabaseConfigured(): boolean {
