@@ -46,7 +46,7 @@ export function MediaManager({ initialAssets }: { initialAssets: MediaAsset[] })
         toast.error(json.error || 'Upload failed.');
         return;
       }
-      toast.success('Image uploaded to Supabase Storage.');
+      toast.success('Image uploaded to Vercel Blob.');
       setAltText('');
       router.refresh();
     } catch {
@@ -86,7 +86,7 @@ export function MediaManager({ initialAssets }: { initialAssets: MediaAsset[] })
     <div className="space-y-6">
       <div className="glass-panel rounded-3xl p-6">
         <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-          Upload to Supabase Storage (portfolio-media)
+          Upload to Vercel Blob Storage
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
@@ -196,7 +196,7 @@ export function MediaManager({ initialAssets }: { initialAssets: MediaAsset[] })
       <ConfirmModal
         open={Boolean(deleteTarget)}
         title="Delete Media Asset"
-        description={`Remove "${deleteTarget?.file_name}" permanently from Supabase Storage?`}
+        description={`Remove "${deleteTarget?.file_name}" permanently from Vercel Blob Storage?`}
         loading={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}

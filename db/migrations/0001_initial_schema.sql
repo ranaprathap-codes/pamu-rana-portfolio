@@ -1,7 +1,54 @@
--- Initial schema for Pamu Rana Prathap Personal Digital Universe
--- Tables: profiles, admin_users, projects, skills, blog_posts, diary_entries, comments, contact_messages, media_assets
+-- Initial PostgreSQL schema for Neon + Better Auth + Vercel Blob
+-- Includes Better Auth core tables and Personal Digital Universe CMS tables
 
 create extension if not exists pgcrypto;
+
+-- Better Auth core tables
+create table if not exists "user" (
+  id text primary key,
+  name text not null,
+  email text not null unique,
+  "emailVerified" boolean not null default false,
+  image text,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+
+create table if not exists "session" (
+  id text primary key,
+  "expiresAt" timestamptz not null,
+  token text not null unique,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now(),
+  "ipAddress" text,
+  "userAgent" text,
+  "userId" text not null references "user"(id) on delete cascade
+);
+
+create table if not exists "account" (
+  id text primary key,
+  "accountId" text not null,
+  "providerId" text not null,
+  "userId" text not null references "user"(id) on delete cascade,
+  "accessToken" text,
+  "refreshToken" text,
+  "idToken" text,
+  "accessTokenExpiresAt" timestamptz,
+  "refreshTokenExpiresAt" timestamptz,
+  scope text,
+  password text,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+
+create table if not exists "verification" (
+  id text primary key,
+  identifier text not null,
+  value text not null,
+  "expiresAt" timestamptz not null,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
 
 -- Shared updated_at trigger function
 create or replace function public.handle_updated_at()
@@ -17,41 +64,11 @@ $$;
 -- 1. Admin authorization table
 create table if not exists public.admin_users (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid unique references auth.users(id) on delete cascade,
+  user_id text unique references "user"(id) on delete set null,
   email text not null unique,
   role text not null default 'admin' check (role in ('admin')),
   created_at timestamptz not null default now()
 );
-
-alter table public.admin_users enable row level security;
-
--- Helper function for RLS policies
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.admin_users au
-    where au.user_id = auth.uid()
-       or (
-         lower(au.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-         and coalesce((auth.jwt() ->> 'email_verified')::boolean, false) = true
-       )
-  );
-$$;
-
-create policy "Admins can view admin_users"
-  on public.admin_users for select
-  using (public.is_admin());
-
-create policy "Admins can manage admin_users"
-  on public.admin_users for all
-  using (public.is_admin())
-  with check (public.is_admin());
 
 -- 2. Profiles table
 create table if not exists public.profiles (
@@ -72,20 +89,10 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
-alter table public.profiles enable row level security;
-
+drop trigger if exists set_profiles_updated_at on public.profiles;
 create trigger set_profiles_updated_at
   before update on public.profiles
   for each row execute function public.handle_updated_at();
-
-create policy "Public can read profiles"
-  on public.profiles for select
-  using (true);
-
-create policy "Admins can manage profiles"
-  on public.profiles for all
-  using (public.is_admin())
-  with check (public.is_admin());
 
 -- 3. Projects table
 create table if not exists public.projects (
@@ -116,28 +123,10 @@ create table if not exists public.projects (
 create index if not exists idx_projects_slug on public.projects(slug);
 create index if not exists idx_projects_published_order on public.projects(published, featured desc, display_order asc);
 
-alter table public.projects enable row level security;
-
+drop trigger if exists set_projects_updated_at on public.projects;
 create trigger set_projects_updated_at
   before update on public.projects
   for each row execute function public.handle_updated_at();
-
-create policy "Public can read published projects"
-  on public.projects for select
-  using (published = true or public.is_admin());
-
-create policy "Admins can insert projects"
-  on public.projects for insert
-  with check (public.is_admin());
-
-create policy "Admins can update projects"
-  on public.projects for update
-  using (public.is_admin())
-  with check (public.is_admin());
-
-create policy "Admins can delete projects"
-  on public.projects for delete
-  using (public.is_admin());
 
 -- 4. Skills table
 create table if not exists public.skills (
@@ -156,20 +145,10 @@ create table if not exists public.skills (
 
 create index if not exists idx_skills_category_order on public.skills(category, display_order asc);
 
-alter table public.skills enable row level security;
-
+drop trigger if exists set_skills_updated_at on public.skills;
 create trigger set_skills_updated_at
   before update on public.skills
   for each row execute function public.handle_updated_at();
-
-create policy "Public can read skills"
-  on public.skills for select
-  using (true);
-
-create policy "Admins can manage skills"
-  on public.skills for all
-  using (public.is_admin())
-  with check (public.is_admin());
 
 -- 5. Blog posts table
 create table if not exists public.blog_posts (
@@ -201,28 +180,10 @@ create index if not exists idx_blog_posts_slug on public.blog_posts(slug);
 create index if not exists idx_blog_posts_published_at on public.blog_posts(published, published_at desc nulls last, created_at desc);
 create index if not exists idx_blog_posts_category on public.blog_posts(category);
 
-alter table public.blog_posts enable row level security;
-
+drop trigger if exists set_blog_posts_updated_at on public.blog_posts;
 create trigger set_blog_posts_updated_at
   before update on public.blog_posts
   for each row execute function public.handle_updated_at();
-
-create policy "Public can read published blog posts"
-  on public.blog_posts for select
-  using (published = true or public.is_admin());
-
-create policy "Admins can insert blog posts"
-  on public.blog_posts for insert
-  with check (public.is_admin());
-
-create policy "Admins can update blog posts"
-  on public.blog_posts for update
-  using (public.is_admin())
-  with check (public.is_admin());
-
-create policy "Admins can delete blog posts"
-  on public.blog_posts for delete
-  using (public.is_admin());
 
 -- 6. Diary entries table
 create table if not exists public.diary_entries (
@@ -244,28 +205,10 @@ create table if not exists public.diary_entries (
 create index if not exists idx_diary_entries_slug on public.diary_entries(slug);
 create index if not exists idx_diary_entries_date on public.diary_entries(published, entry_date desc, created_at desc);
 
-alter table public.diary_entries enable row level security;
-
+drop trigger if exists set_diary_entries_updated_at on public.diary_entries;
 create trigger set_diary_entries_updated_at
   before update on public.diary_entries
   for each row execute function public.handle_updated_at();
-
-create policy "Public can read published diary entries"
-  on public.diary_entries for select
-  using (published = true or public.is_admin());
-
-create policy "Admins can insert diary entries"
-  on public.diary_entries for insert
-  with check (public.is_admin());
-
-create policy "Admins can update diary entries"
-  on public.diary_entries for update
-  using (public.is_admin())
-  with check (public.is_admin());
-
-create policy "Admins can delete diary entries"
-  on public.diary_entries for delete
-  using (public.is_admin());
 
 -- 7. Comments table (Diary visitor comments — moderated)
 create table if not exists public.comments (
@@ -281,40 +224,6 @@ create table if not exists public.comments (
 
 create index if not exists idx_comments_entry_approved on public.comments(diary_entry_id, approved, created_at asc);
 
-alter table public.comments enable row level security;
-
-create policy "Public can read approved comments on published diary entries"
-  on public.comments for select
-  using (
-    public.is_admin()
-    or (
-      approved = true
-      and exists (
-        select 1 from public.diary_entries de
-        where de.id = diary_entry_id and de.published = true
-      )
-    )
-  );
-
-create policy "Public can submit unapproved comments on published diary entries"
-  on public.comments for insert
-  with check (
-    approved = false
-    and exists (
-      select 1 from public.diary_entries de
-      where de.id = diary_entry_id and de.published = true
-    )
-  );
-
-create policy "Admins can update comments"
-  on public.comments for update
-  using (public.is_admin())
-  with check (public.is_admin());
-
-create policy "Admins can delete comments"
-  on public.comments for delete
-  using (public.is_admin());
-
 -- 8. Contact messages table
 create table if not exists public.contact_messages (
   id uuid primary key default gen_random_uuid(),
@@ -329,26 +238,7 @@ create table if not exists public.contact_messages (
 
 create index if not exists idx_contact_messages_created on public.contact_messages(status, created_at desc);
 
-alter table public.contact_messages enable row level security;
-
-create policy "Public can submit contact messages"
-  on public.contact_messages for insert
-  with check (status = 'unread');
-
-create policy "Admins can read contact messages"
-  on public.contact_messages for select
-  using (public.is_admin());
-
-create policy "Admins can update contact messages"
-  on public.contact_messages for update
-  using (public.is_admin())
-  with check (public.is_admin());
-
-create policy "Admins can delete contact messages"
-  on public.contact_messages for delete
-  using (public.is_admin());
-
--- 9. Media assets table
+-- 9. Media assets table (Vercel Blob tracked objects)
 create table if not exists public.media_assets (
   id uuid primary key default gen_random_uuid(),
   file_name text not null,
@@ -358,50 +248,8 @@ create table if not exists public.media_assets (
   size_bytes bigint not null check (size_bytes >= 0),
   alt_text text not null default '',
   folder text not null default 'general',
-  uploaded_by uuid references auth.users(id) on delete set null,
+  uploaded_by text references "user"(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
 create index if not exists idx_media_assets_created on public.media_assets(folder, created_at desc);
-
-alter table public.media_assets enable row level security;
-
-create policy "Public can view media metadata"
-  on public.media_assets for select
-  using (true);
-
-create policy "Admins can manage media assets"
-  on public.media_assets for all
-  using (public.is_admin())
-  with check (public.is_admin());
-
--- 10. Supabase Storage bucket & RLS policies
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'portfolio-media',
-  'portfolio-media',
-  true,
-  10485760,
-  array['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/svg+xml']
-)
-on conflict (id) do update
-set public = excluded.public,
-    file_size_limit = excluded.file_size_limit,
-    allowed_mime_types = excluded.allowed_mime_types;
-
-create policy "Public can view portfolio media objects"
-  on storage.objects for select
-  using (bucket_id = 'portfolio-media');
-
-create policy "Admins can upload portfolio media objects"
-  on storage.objects for insert
-  with check (bucket_id = 'portfolio-media' and public.is_admin());
-
-create policy "Admins can update portfolio media objects"
-  on storage.objects for update
-  using (bucket_id = 'portfolio-media' and public.is_admin())
-  with check (bucket_id = 'portfolio-media' and public.is_admin());
-
-create policy "Admins can delete portfolio media objects"
-  on storage.objects for delete
-  using (bucket_id = 'portfolio-media' and public.is_admin());

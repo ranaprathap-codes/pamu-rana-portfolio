@@ -59,7 +59,6 @@ select
   ]
 where not exists (select 1 from public.profiles);
 
--- Featured Projects (No fabricated URLs or fake metrics)
 insert into public.projects (
   title,
   slug,
@@ -91,7 +90,7 @@ values
     'AI-assisted reasoning for contextual fraud indicators'
   ],
   array['Next.js', 'JavaScript', 'FastAPI', 'PostgreSQL', 'Supabase', 'AI Integration'],
-  'Split frontend-backend architecture: Next.js client and web layer communicating with Python FastAPI services for intelligence workflows, backed by Supabase PostgreSQL for structured data storage.',
+  'Split frontend-backend architecture: Next.js client and web layer communicating with Python FastAPI services for intelligence workflows, backed by PostgreSQL for structured data storage.',
   'Designing clean boundaries between a Next.js UI and a Python FastAPI service while keeping security awareness explanations clear and non-alarmist.',
   'in_development',
   true,
@@ -111,7 +110,7 @@ values
     'Organized client feedback pipeline for engineering teams'
   ],
   array['Next.js', 'TypeScript', 'Supabase', 'PostgreSQL', 'AI Integration'],
-  'Structured web application backed by relational ticket and feedback tables in PostgreSQL/Supabase with AI-driven extraction pipelines.',
+  'Structured web application backed by relational ticket and feedback tables in PostgreSQL with AI-driven extraction pipelines.',
   'Modeling human-in-the-loop review flows so AI-generated tasks remain accurate, editable, and accountable inside real support workflows.',
   'in_development',
   true,
@@ -120,7 +119,6 @@ values
 )
 on conflict (slug) do nothing;
 
--- Skills (Strictly matching stated skills)
 insert into public.skills (name, category, proficiency, description, icon, featured, display_order)
 values
   ('C', 'Languages', 85, 'Procedural systems programming, pointers, memory fundamentals, and algorithmic foundations.', 'terminal', true, 1),
@@ -136,7 +134,7 @@ values
   ('FastAPI', 'Backend', 85, 'Typed Python REST APIs, Pydantic validation, and AI backend services.', 'zap', true, 11),
   ('Flask', 'Backend', 80, 'Lightweight Python web services and rapid backend prototyping.', 'flame', false, 12),
   ('SQL', 'Databases', 86, 'Relational schema design, joins, indexing, and analytical queries.', 'database', true, 13),
-  ('PostgreSQL', 'Databases', 85, 'Production relational modeling, constraints, triggers, and row-level security.', 'hard-drive', true, 14),
+  ('PostgreSQL', 'Databases', 85, 'Production relational modeling, constraints, triggers, and indexed queries.', 'hard-drive', true, 14),
   ('SQLite', 'Databases', 82, 'Embedded relational persistence for local tools and lightweight services.', 'layers', false, 15),
   ('Supabase', 'Databases', 86, 'Auth, PostgreSQL, Row Level Security, and cloud storage integration.', 'shield-check', true, 16),
   ('AWS', 'Cloud & DevOps', 76, 'Cloud infrastructure fundamentals, compute, and deployment architecture.', 'cloud', true, 17),
@@ -148,7 +146,6 @@ values
   ('Core Computer Science', 'AI & Core CS', 85, 'Operating systems, DBMS, computer networks, and OOP principles.', 'book-open', true, 23)
 on conflict (name) do nothing;
 
--- Initial Engineering Blog Articles (Editable & replaceable via CMS)
 insert into public.blog_posts (
   title,
   slug,
@@ -200,7 +197,6 @@ values
 )
 on conflict (slug) do nothing;
 
--- Initial Personal Diary Entries (Vintage Newspaper Chronicle — Editable in CMS)
 insert into public.diary_entries (
   title,
   slug,

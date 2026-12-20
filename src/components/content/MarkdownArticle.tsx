@@ -1,4 +1,5 @@
 import React from 'react';
+import { cacheLife } from 'next/cache';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { codeToHtml } from 'shiki';
@@ -13,6 +14,19 @@ function extractText(node: React.ReactNode): string {
   return '';
 }
 
+async function highlightCode(code: string, lang: string): Promise<string | null> {
+  'use cache';
+  cacheLife('max');
+  try {
+    return await codeToHtml(code, {
+      lang: lang || 'text',
+      theme: 'tokyo-night',
+    });
+  } catch {
+    return null;
+  }
+}
+
 async function ShikiCodeBlock({
   code,
   lang,
@@ -20,15 +34,7 @@ async function ShikiCodeBlock({
   code: string;
   lang: string;
 }) {
-  let html: string | null = null;
-  try {
-    html = await codeToHtml(code, {
-      lang: lang || 'text',
-      theme: 'tokyo-night',
-    });
-  } catch {
-    html = null;
-  }
+  const html = await highlightCode(code, lang);
 
   if (html) {
     return (

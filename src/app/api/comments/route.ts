@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { diaryCommentSchema } from '@/lib/validators';
 import { checkRateLimit, getClientIp, hashIp } from '@/lib/rate-limit';
-import { createPublicClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { dbQuery, isDatabaseConfigured } from '@/lib/db';
 
 export async function POST(request: Request) {
   try {
@@ -26,7 +26,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Honeypot spam protection
     if (parsed.data.company && parsed.data.company.length > 0) {
       return NextResponse.json({
         ok: true,
@@ -34,7 +33,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // Basic spam URL check (reject excessive external URLs in short comments)
     const urlMatches = parsed.data.content.match(/https?:\/\//gi) ?? [];
     if (urlMatches.length > 2) {
       return NextResponse.json(
@@ -43,45 +41,33 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!isSupabaseConfigured()) {
+    if (!isDatabaseConfigured()) {
       return NextResponse.json(
         { error: 'Comment storage is not configured yet.' },
         { status: 503 }
       );
     }
 
-    const supabase = createPublicClient();
-    if (!supabase) {
-      return NextResponse.json({ error: 'Database unavailable.' }, { status: 503 });
-    }
+    const { rows } = await dbQuery<{ id: string }>(
+      'SELECT id FROM diary_entries WHERE id = $1 AND published = true LIMIT 1',
+      [parsed.data.diary_entry_id]
+    );
 
-    // Confirm diary entry exists and is published
-    const { data: entry } = await supabase
-      .from('diary_entries')
-      .select('id')
-      .eq('id', parsed.data.diary_entry_id)
-      .eq('published', true)
-      .maybeSingle();
-
-    if (!entry) {
+    if (rows.length === 0) {
       return NextResponse.json({ error: 'Diary entry not found.' }, { status: 404 });
     }
 
-    const { error } = await supabase.from('comments').insert({
-      diary_entry_id: parsed.data.diary_entry_id,
-      author_name: parsed.data.author_name,
-      author_email: parsed.data.author_email || null,
-      content: parsed.data.content,
-      approved: false,
-      ip_hash: ipHash,
-    });
-
-    if (error) {
-      return NextResponse.json(
-        { error: 'Failed to submit comment. Please try again later.' },
-        { status: 500 }
-      );
-    }
+    await dbQuery(
+      `INSERT INTO comments (diary_entry_id, author_name, author_email, content, approved, ip_hash)
+       VALUES ($1, $2, $3, $4, false, $5)`,
+      [
+        parsed.data.diary_entry_id,
+        parsed.data.author_name,
+        parsed.data.author_email || null,
+        parsed.data.content,
+        ipHash,
+      ]
+    );
 
     return NextResponse.json(
       {
@@ -91,6 +77,9 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch {
-    return NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Failed to submit comment. Please try again later.' },
+      { status: 500 }
+    );
   }
 }

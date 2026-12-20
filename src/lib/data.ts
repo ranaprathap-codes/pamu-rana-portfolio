@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache';
-import { createPublicClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { dbQuery, isDatabaseConfigured } from '@/lib/db';
 import {
   DEFAULT_BLOG_POSTS,
   DEFAULT_DIARY_ENTRIES,
@@ -8,7 +8,6 @@ import {
   DEFAULT_SKILLS,
 } from '@/lib/default-data';
 import type {
-  BlogCategory,
   BlogPost,
   DiaryComment,
   DiaryEntry,
@@ -17,22 +16,29 @@ import type {
   Skill,
 } from '@/types/database';
 
+function normalizeDiaryRow(row: Omit<DiaryEntry, 'entry_date'> & { entry_date: string | Date }): DiaryEntry {
+  return {
+    ...row,
+    entry_date:
+      row.entry_date instanceof Date
+        ? row.entry_date.toISOString().slice(0, 10)
+        : String(row.entry_date).slice(0, 10),
+  };
+}
+
 export async function getProfile(): Promise<Profile> {
   'use cache';
   cacheLife('minutes');
   cacheTag('portfolio', 'profile');
 
-  const client = createPublicClient();
-  if (!client) return DEFAULT_PROFILE;
+  if (!isDatabaseConfigured()) return DEFAULT_PROFILE;
 
-  const { data, error } = await client
-    .from('profiles')
-    .select('*')
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !data) return DEFAULT_PROFILE;
-  return data as Profile;
+  try {
+    const { rows } = await dbQuery<Profile>('SELECT * FROM profiles LIMIT 1');
+    return rows[0] ?? DEFAULT_PROFILE;
+  } catch {
+    return DEFAULT_PROFILE;
+  }
 }
 
 export async function getPublishedProjects(featuredOnly = false): Promise<Project[]> {
@@ -40,26 +46,21 @@ export async function getPublishedProjects(featuredOnly = false): Promise<Projec
   cacheLife('minutes');
   cacheTag('portfolio', 'projects');
 
-  const client = createPublicClient();
-  if (!client) {
+  if (!isDatabaseConfigured()) {
     return featuredOnly ? DEFAULT_PROJECTS.filter((p) => p.featured) : DEFAULT_PROJECTS;
   }
 
-  let query = client
-    .from('projects')
-    .select('*')
-    .eq('published', true)
-    .order('featured', { ascending: false })
-    .order('display_order', { ascending: true })
-    .order('created_at', { ascending: false });
-
-  if (featuredOnly) {
-    query = query.eq('featured', true);
+  try {
+    const sql = featuredOnly
+      ? `SELECT * FROM projects WHERE published = true AND featured = true
+         ORDER BY display_order ASC, created_at DESC`
+      : `SELECT * FROM projects WHERE published = true
+         ORDER BY featured DESC, display_order ASC, created_at DESC`;
+    const { rows } = await dbQuery<Project>(sql);
+    return rows;
+  } catch {
+    return DEFAULT_PROJECTS;
   }
-
-  const { data, error } = await query;
-  if (error) return DEFAULT_PROJECTS;
-  return (data ?? []) as Project[];
 }
 
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
@@ -67,20 +68,19 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
   cacheLife('minutes');
   cacheTag('portfolio', 'projects');
 
-  const client = createPublicClient();
-  if (!client) {
+  if (!isDatabaseConfigured()) {
     return DEFAULT_PROJECTS.find((p) => p.slug === slug) ?? null;
   }
 
-  const { data, error } = await client
-    .from('projects')
-    .select('*')
-    .eq('slug', slug)
-    .eq('published', true)
-    .maybeSingle();
-
-  if (error) return null;
-  return (data as Project | null) ?? null;
+  try {
+    const { rows } = await dbQuery<Project>(
+      'SELECT * FROM projects WHERE slug = $1 AND published = true LIMIT 1',
+      [slug]
+    );
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getSkills(): Promise<Skill[]> {
@@ -88,17 +88,16 @@ export async function getSkills(): Promise<Skill[]> {
   cacheLife('minutes');
   cacheTag('portfolio', 'skills');
 
-  const client = createPublicClient();
-  if (!client) return DEFAULT_SKILLS;
+  if (!isDatabaseConfigured()) return DEFAULT_SKILLS;
 
-  const { data, error } = await client
-    .from('skills')
-    .select('*')
-    .order('display_order', { ascending: true })
-    .order('name', { ascending: true });
-
-  if (error) return DEFAULT_SKILLS;
-  return (data ?? []) as Skill[];
+  try {
+    const { rows } = await dbQuery<Skill>(
+      'SELECT * FROM skills ORDER BY display_order ASC, name ASC'
+    );
+    return rows;
+  } catch {
+    return DEFAULT_SKILLS;
+  }
 }
 
 export interface BlogQueryOptions {
@@ -120,51 +119,27 @@ export async function getPublishedBlogPosts(options: BlogQueryOptions = {}): Pro
   cacheTag('portfolio', 'blog');
 
   const { category, tag, search, page = 1, pageSize = 6, featuredOnly = false } = options;
-  const client = createPublicClient();
 
-  if (!client) {
-    let items = [...DEFAULT_BLOG_POSTS];
-    const allTags = Array.from(new Set(items.flatMap((p) => p.tags))).sort();
-    if (featuredOnly) items = items.filter((p) => p.featured);
-    if (category && category !== 'All') items = items.filter((p) => p.category === category);
-    if (tag) items = items.filter((p) => p.tags.includes(tag));
-    if (search) {
-      const q = search.toLowerCase();
-      items = items.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.excerpt.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q))
+  let items: BlogPost[] = [];
+  if (!isDatabaseConfigured()) {
+    items = [...DEFAULT_BLOG_POSTS];
+  } else {
+    try {
+      const { rows } = await dbQuery<BlogPost>(
+        `SELECT * FROM blog_posts
+         WHERE published = true
+         ORDER BY published_at DESC NULLS LAST, created_at DESC`
       );
+      items = rows;
+    } catch {
+      items = [...DEFAULT_BLOG_POSTS];
     }
-    const start = (page - 1) * pageSize;
-    return {
-      posts: items.slice(start, start + pageSize),
-      total: items.length,
-      allTags,
-    };
   }
 
-  // Fetch published posts (lightweight payload without full body when listing if desired, or full for search)
-  let query = client
-    .from('blog_posts')
-    .select('*')
-    .eq('published', true)
-    .order('published_at', { ascending: false, nullsFirst: false })
-    .order('created_at', { ascending: false });
-
-  if (featuredOnly) query = query.eq('featured', true);
-  if (category && category !== 'All') query = query.eq('category', category as BlogCategory);
-  if (tag) query = query.contains('tags', [tag]);
-
-  const { data, error } = await query;
-  if (error) {
-    return { posts: DEFAULT_BLOG_POSTS, total: DEFAULT_BLOG_POSTS.length, allTags: [] };
-  }
-
-  let items = (data ?? []) as BlogPost[];
   const allTags = Array.from(new Set(items.flatMap((p) => p.tags))).sort();
-
+  if (featuredOnly) items = items.filter((p) => p.featured);
+  if (category && category !== 'All') items = items.filter((p) => p.category === category);
+  if (tag) items = items.filter((p) => p.tags.includes(tag));
   if (search) {
     const q = search.toLowerCase();
     items = items.filter(
@@ -188,20 +163,19 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
   cacheLife('minutes');
   cacheTag('portfolio', 'blog');
 
-  const client = createPublicClient();
-  if (!client) {
+  if (!isDatabaseConfigured()) {
     return DEFAULT_BLOG_POSTS.find((p) => p.slug === slug) ?? null;
   }
 
-  const { data, error } = await client
-    .from('blog_posts')
-    .select('*')
-    .eq('slug', slug)
-    .eq('published', true)
-    .maybeSingle();
-
-  if (error) return null;
-  return (data as BlogPost | null) ?? null;
+  try {
+    const { rows } = await dbQuery<BlogPost>(
+      'SELECT * FROM blog_posts WHERE slug = $1 AND published = true LIMIT 1',
+      [slug]
+    );
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getRelatedBlogPosts(post: BlogPost, limit = 3): Promise<BlogPost[]> {
@@ -230,42 +204,25 @@ export async function getPublishedDiaryEntries(options?: {
   cacheTag('portfolio', 'diary');
 
   const { search, tag, limit } = options ?? {};
-  const client = createPublicClient();
 
-  if (!client) {
-    let items = [...DEFAULT_DIARY_ENTRIES];
-    const allTags = Array.from(new Set(items.flatMap((d) => d.tags))).sort();
-    if (tag) items = items.filter((d) => d.tags.includes(tag));
-    if (search) {
-      const q = search.toLowerCase();
-      items = items.filter(
-        (d) =>
-          d.title.toLowerCase().includes(q) ||
-          d.excerpt.toLowerCase().includes(q) ||
-          d.content.toLowerCase().includes(q)
+  let items: DiaryEntry[] = [];
+  if (!isDatabaseConfigured()) {
+    items = [...DEFAULT_DIARY_ENTRIES];
+  } else {
+    try {
+      const { rows } = await dbQuery<Omit<DiaryEntry, 'entry_date'> & { entry_date: string | Date }>(
+        `SELECT * FROM diary_entries
+         WHERE published = true
+         ORDER BY entry_date DESC, created_at DESC`
       );
+      items = rows.map(normalizeDiaryRow);
+    } catch {
+      items = [...DEFAULT_DIARY_ENTRIES];
     }
-    if (limit) items = items.slice(0, limit);
-    return { entries: items, allTags };
   }
 
-  let query = client
-    .from('diary_entries')
-    .select('*')
-    .eq('published', true)
-    .order('entry_date', { ascending: false })
-    .order('created_at', { ascending: false });
-
-  if (tag) query = query.contains('tags', [tag]);
-
-  const { data, error } = await query;
-  if (error) {
-    return { entries: DEFAULT_DIARY_ENTRIES, allTags: [] };
-  }
-
-  let items = (data ?? []) as DiaryEntry[];
   const allTags = Array.from(new Set(items.flatMap((d) => d.tags))).sort();
-
+  if (tag) items = items.filter((d) => d.tags.includes(tag));
   if (search) {
     const q = search.toLowerCase();
     items = items.filter(
@@ -298,7 +255,6 @@ export async function getDiaryEntryContext(slug: string): Promise<{
   }
 
   const entry = entries[index];
-  // Entries are sorted newest-first, so older = index + 1 (previous chronologically), newer = index - 1 (next chronologically)
   const prev = entries[index + 1]
     ? { title: entries[index + 1].title, slug: entries[index + 1].slug, entry_date: entries[index + 1].entry_date }
     : null;
@@ -306,21 +262,21 @@ export async function getDiaryEntryContext(slug: string): Promise<{
     ? { title: entries[index - 1].title, slug: entries[index - 1].slug, entry_date: entries[index - 1].entry_date }
     : null;
 
-  const related = entries
-    .filter((e) => e.id !== entry.id)
-    .slice(0, 3);
+  const related = entries.filter((e) => e.id !== entry.id).slice(0, 3);
 
   let comments: DiaryComment[] = [];
-  if (isSupabaseConfigured()) {
-    const client = createPublicClient();
-    if (client) {
-      const { data } = await client
-        .from('comments')
-        .select('id, diary_entry_id, author_name, content, approved, created_at')
-        .eq('diary_entry_id', entry.id)
-        .eq('approved', true)
-        .order('created_at', { ascending: true });
-      comments = (data ?? []) as DiaryComment[];
+  if (isDatabaseConfigured()) {
+    try {
+      const { rows } = await dbQuery<DiaryComment>(
+        `SELECT id, diary_entry_id, author_name, content, approved, created_at
+         FROM comments
+         WHERE diary_entry_id = $1 AND approved = true
+         ORDER BY created_at ASC`,
+        [entry.id]
+      );
+      comments = rows;
+    } catch {
+      comments = [];
     }
   }
 

@@ -4,8 +4,8 @@ import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowLeft, KeyRound, Lock, Mail, Sparkles } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { ArrowLeft, KeyRound, Lock, Mail, UserPlus } from 'lucide-react';
+import { authClient } from '@/lib/auth-client';
 import { PrLogo } from '@/components/layout/PrLogo';
 
 function AdminLoginForm() {
@@ -13,7 +13,8 @@ function AdminLoginForm() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/admin';
 
-  const [mode, setMode] = useState<'password' | 'magic'>('password');
+  const [mode, setMode] = useState<'signin' | 'setup'>('signin');
+  const [name, setName] = useState('Pamu Rana Prathap');
   const [email, setEmail] = useState('ranaprathap401@gmail.com');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,42 +24,38 @@ function AdminLoginForm() {
     setLoading(true);
 
     try {
-      const supabase = createClient();
-
-      if (mode === 'password') {
-        const { data, error } = await supabase.auth.signInWithPassword({
+      if (mode === 'signin') {
+        const { data, error } = await authClient.signIn.email({
           email: email.trim(),
           password,
         });
         if (error) {
-          toast.error(error.message);
+          toast.error(error.message || 'Sign in failed.');
           return;
         }
-        if (data.user) {
+        if (data?.user) {
           toast.success('Authenticated. Entering private CMS...');
           router.push(nextPath.startsWith('/') ? nextPath : '/admin');
           router.refresh();
         }
       } else {
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-          nextPath.startsWith('/') ? nextPath : '/admin'
-        )}`;
-        const { error } = await supabase.auth.signInWithOtp({
+        const { data, error } = await authClient.signUp.email({
+          name: name.trim(),
           email: email.trim(),
-          options: { emailRedirectTo: redirectTo },
+          password,
         });
         if (error) {
-          toast.error(error.message);
+          toast.error(error.message || 'Setup failed.');
           return;
         }
-        toast.success('Magic sign-in link sent to your email.');
+        if (data?.user) {
+          toast.success('Admin account created! Entering private CMS...');
+          router.push('/admin');
+          router.refresh();
+        }
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Supabase environment variables are not configured yet.'
-      );
+      toast.error(err instanceof Error ? err.message : 'Authentication service unavailable.');
     } finally {
       setLoading(false);
     }
@@ -88,35 +85,51 @@ function AdminLoginForm() {
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-[var(--text-muted)]">
-          Protected by Supabase Auth and server-side administrator verification.
+          Secured with Better Auth + Neon PostgreSQL and server-side administrator verification.
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-subtle)] bg-black/20 p-1">
           <button
             type="button"
-            onClick={() => setMode('password')}
+            onClick={() => setMode('signin')}
             className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-              mode === 'password'
+              mode === 'signin'
                 ? 'bg-[var(--accent-cyan)] text-[#080B16]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Password
+            Sign In
           </button>
           <button
             type="button"
-            onClick={() => setMode('magic')}
+            onClick={() => setMode('setup')}
             className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-              mode === 'magic'
+              mode === 'setup'
                 ? 'bg-[var(--accent-cyan)] text-[#080B16]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Magic Link
+            First-Time Setup
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {mode === 'setup' && (
+            <div>
+              <label htmlFor="admin-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+                Name
+              </label>
+              <input
+                id="admin-name"
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-cyan)] focus:outline-none"
+              />
+            </div>
+          )}
+
           <div>
             <label htmlFor="admin-email" className="block text-xs font-medium text-[var(--text-secondary)]">
               Admin Email
@@ -134,37 +147,36 @@ function AdminLoginForm() {
             </div>
           </div>
 
-          {mode === 'password' && (
-            <div>
-              <label htmlFor="admin-password" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Password
-              </label>
-              <div className="relative mt-1.5">
-                <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 py-2.5 pr-4 pl-10 text-sm text-[var(--text-primary)] focus:border-[var(--accent-cyan)] focus:outline-none"
-                  placeholder="Enter your password"
-                />
-              </div>
+          <div>
+            <label htmlFor="admin-password" className="block text-xs font-medium text-[var(--text-secondary)]">
+              Password {mode === 'setup' && '(min 8 characters)'}
+            </label>
+            <div className="relative mt-1.5">
+              <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                id="admin-password"
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 py-2.5 pr-4 pl-10 text-sm text-[var(--text-primary)] focus:border-[var(--accent-cyan)] focus:outline-none"
+                placeholder="Enter your password"
+              />
             </div>
-          )}
+          </div>
 
           <button
             type="submit"
             disabled={loading}
             className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-cyan)] px-6 py-3 text-sm font-semibold text-[#080B16] shadow-[0_0_24px_rgba(54,217,245,0.28)] transition-transform hover:scale-[1.01] disabled:opacity-50"
           >
-            {mode === 'password' ? <Lock className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+            {mode === 'signin' ? <Lock className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             {loading
               ? 'Verifying...'
-              : mode === 'password'
+              : mode === 'signin'
               ? 'Sign In to CMS'
-              : 'Send Magic Sign-In Link'}
+              : 'Create Admin Account'}
           </button>
         </form>
       </div>

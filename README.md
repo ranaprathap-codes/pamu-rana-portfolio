@@ -1,11 +1,11 @@
 # PR — Personal Digital Universe
 
-Personal portfolio, 3D creative developer showcase, engineering blog, vintage editorial diary, and private Supabase-backed CMS for **Pamu Rana Prathap**.
+Personal portfolio, 3D creative developer showcase, engineering blog, vintage editorial diary, and private CMS for **Pamu Rana Prathap**.
 
 ## Tech Stack
 - **Frontend**: Next.js App Router (`16.5`), React `19`, TypeScript, Tailwind CSS v4
 - **3D & Motion**: Three.js, React Three Fiber, Drei, GSAP + ScrollTrigger, Framer Motion, Lenis
-- **Backend**: Supabase (PostgreSQL, Auth, Storage, Row Level Security)
+- **Backend**: Neon Serverless PostgreSQL (`pg` + `@vercel/functions`), Better Auth (`better-auth`), Vercel Blob (`@vercel/blob`)
 - **Content & Validation**: React Hook Form, Zod, React Markdown, remark-gfm, Shiki, Lucide React, Sonner
 - **Hosting & Telemetry**: Vercel, `@vercel/analytics`, `@vercel/speed-insights`
 
@@ -19,13 +19,11 @@ Personal portfolio, 3D creative developer showcase, engineering blog, vintage ed
 - `/admin/login` & `/admin` — Server-verified Private CMS (Dashboard, Blog, Diary, Projects, Skills, Media, Profile, Moderation)
 
 ## Local Setup
-1. Copy `.env.example` to `.env.local` and configure Supabase keys:
+1. Copy `.env.example` to `.env.local` and configure `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BLOB_READ_WRITE_TOKEN`.
+2. Run database migrations & seed data:
    ```bash
-   cp .env.example .env.local
+   npm run db:migrate
    ```
-2. Apply Supabase migrations in `supabase/migrations/`:
-   - `202612200001_initial_schema.sql`
-   - `202612200002_seed_data.sql`
 3. Install dependencies and run the development server:
    ```bash
    npm install
