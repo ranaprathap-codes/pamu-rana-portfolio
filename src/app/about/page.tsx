@@ -29,7 +29,7 @@ export default async function AboutPage() {
       <div className="grid items-start gap-10 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="glass-panel overflow-hidden rounded-3xl p-4">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[#14243B] via-[#080B16] to-[#14243B]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--showcase-from)] via-[var(--showcase-via)] to-[var(--showcase-to)]">
               {profile.avatar_url ? (
                 <Image
                   src={profile.avatar_url}
@@ -44,7 +44,7 @@ export default async function AboutPage() {
                   <p className="mt-5 font-display text-lg font-bold text-[#E9F4FF]">
                     {profile.full_name}
                   </p>
-                  <p className="mt-1 font-mono text-xs uppercase tracking-widest text-[#36D9F5]">
+                  <p className="mt-1 font-mono text-xs uppercase tracking-widest text-[var(--accent-cyan)]">
                     Portrait Slot · Editable via CMS
                   </p>
                 </div>

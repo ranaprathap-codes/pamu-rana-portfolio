@@ -196,7 +196,7 @@ export function HomeExperience({
                 >
                   <div>
                     {/* Visual Case Study Header */}
-                    <div className="relative mb-6 h-52 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[#14243B] via-[#080B16] to-[#14243B]">
+                    <div className="relative mb-6 h-52 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--showcase-from)] via-[var(--showcase-via)] to-[var(--showcase-to)]">
                       {project.cover_image ? (
                         <Image
                           src={project.cover_image}
@@ -460,7 +460,7 @@ export function HomeExperience({
                 <MagneticButton>
                   <Link
                     href="/contact"
-                    className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-orange)] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(255,113,57,0.35)] transition-transform hover:scale-[1.02]"
+                    className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-orange)] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_var(--accent-orange-soft)] transition-transform hover:scale-[1.02]"
                   >
                     <Send className="h-4 w-4" />
                     <span>Send a Message</span>

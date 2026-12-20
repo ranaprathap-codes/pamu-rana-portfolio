@@ -1,22 +1,27 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root,
 html.dark {
-  --bg-primary: #080b16;
-  --bg-secondary: #0f172a;
-  --bg-elevated: #14243b;
-  --bg-glass: rgba(20, 36, 59, 0.58);
-  --border-subtle: rgba(233, 244, 255, 0.12);
-  --border-strong: rgba(54, 217, 245, 0.35);
-  --text-primary: #e9f4ff;
-  --text-secondary: #a4bdd8;
-  --text-muted: #708aa8;
-  --accent-cyan: #36d9f5;
-  --accent-orange: #ff7139;
-  --accent-cyan-soft: rgba(54, 217, 245, 0.14);
-  --accent-orange-soft: rgba(255, 113, 57, 0.14);
+  --bg-primary: #050506;
+  --bg-secondary: #0c0908;
+  --bg-elevated: #17100e;
+  --bg-glass: rgba(18, 11, 10, 0.72);
+  --border-subtle: rgba(255, 241, 232, 0.12);
+  --border-strong: rgba(255, 113, 57, 0.42);
+  --text-primary: #fff7f2;
+  --text-secondary: #e0c4b4;
+  --text-muted: #a48476;
+  --accent-cyan: #ff7139;
+  --accent-orange: #ef2d3d;
+  --accent-cyan-soft: rgba(255, 113, 57, 0.16);
+  --accent-orange-soft: rgba(239, 45, 61, 0.16);
+  --showcase-from: #1a0d0b;
+  --showcase-via: #050506;
+  --showcase-to: #220b0d;
 
-  /* Newspaper / Diary Midnight Edition */
+  /* Newspaper / Diary Midnight Edition (unchanged) */
   --paper-bg: #12110e;
   --paper-surface: #181612;
   --paper-ink: #ebe4d5;
@@ -39,8 +44,11 @@ html.light {
   --accent-orange: #ea580c;
   --accent-cyan-soft: rgba(2, 132, 199, 0.1);
   --accent-orange-soft: rgba(234, 88, 12, 0.1);
+  --showcase-from: #14243b;
+  --showcase-via: #080b16;
+  --showcase-to: #14243b;
 
-  /* Newspaper / Diary Classic Newsprint Edition */
+  /* Newspaper / Diary Classic Newsprint Edition (unchanged) */
   --paper-bg: #f4efe4;
   --paper-surface: #faf6ed;
   --paper-ink: #1a1714;
@@ -54,8 +62,8 @@ html.light {
   --color-foreground: var(--text-primary);
   --color-navy: #080b16;
   --color-deep-blue: #14243b;
-  --color-cyan-electric: #36d9f5;
-  --color-orange-burnt: #ff7139;
+  --color-cyan-electric: var(--accent-cyan);
+  --color-orange-burnt: var(--accent-orange);
   --color-ice: #e9f4ff;
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
@@ -98,7 +106,7 @@ body {
 
 .glass-panel-hover:hover {
   border-color: var(--border-strong);
-  box-shadow: 0 20px 50px -24px rgba(54, 217, 245, 0.28);
+  box-shadow: 0 20px 50px -24px var(--border-strong);
 }
 
 .newsprint-surface {

@@ -31,7 +31,7 @@ export function TiltCard({ children, className, maxTilt = 7, ...props }: TiltCar
 
     if (glowRef.current) {
       glowRef.current.style.opacity = '1';
-      glowRef.current.style.background = `radial-gradient(360px circle at ${x}px ${y}px, rgba(54, 217, 245, 0.16), rgba(255, 113, 57, 0.06) 45%, transparent 72%)`;
+      glowRef.current.style.background = `radial-gradient(360px circle at ${x}px ${y}px, var(--accent-cyan-soft), var(--accent-orange-soft) 45%, transparent 72%)`;
     }
   };
 

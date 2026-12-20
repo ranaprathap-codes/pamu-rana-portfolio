@@ -104,7 +104,7 @@ export default async function ProjectDetailPage({
 
       {/* Cover Showcase */}
       <div className="glass-panel mt-10 overflow-hidden rounded-3xl">
-        <div className="relative h-64 sm:h-96 w-full bg-gradient-to-br from-[#14243B] via-[#080B16] to-[#14243B]">
+        <div className="relative h-64 sm:h-96 w-full bg-gradient-to-br from-[var(--showcase-from)] via-[var(--showcase-via)] to-[var(--showcase-to)]">
           {project.cover_image ? (
             <Image
               src={project.cover_image}

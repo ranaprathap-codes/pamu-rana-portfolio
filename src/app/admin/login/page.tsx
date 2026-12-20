@@ -169,7 +169,7 @@ function AdminLoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-cyan)] px-6 py-3 text-sm font-semibold text-[#080B16] shadow-[0_0_24px_rgba(54,217,245,0.28)] transition-transform hover:scale-[1.01] disabled:opacity-50"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-cyan)] px-6 py-3 text-sm font-semibold text-[#080B16] shadow-[0_0_24px_var(--border-strong)] transition-transform hover:scale-[1.01] disabled:opacity-50"
           >
             {mode === 'signin' ? <Lock className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             {loading

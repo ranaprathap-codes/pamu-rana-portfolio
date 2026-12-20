@@ -48,7 +48,7 @@ export default async function ProjectsPage() {
               className="glass-panel glass-panel-hover flex flex-col justify-between rounded-3xl p-6 sm:p-8"
             >
               <div>
-                <div className="relative mb-6 h-56 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[#14243B] via-[#080B16] to-[#14243B]">
+                <div className="relative mb-6 h-56 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--showcase-from)] via-[var(--showcase-via)] to-[var(--showcase-to)]">
                   {project.cover_image ? (
                     <Image
                       src={project.cover_image}

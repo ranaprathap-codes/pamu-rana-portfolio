@@ -93,7 +93,7 @@ export function CustomCursor() {
       <div
         ref={ringRef}
         className="fixed top-0 left-0 h-9 w-9 rounded-full border border-[var(--accent-cyan)] opacity-0 transition-colors duration-200 will-change-transform"
-        style={{ boxShadow: '0 0 18px rgba(54, 217, 245, 0.22)' }}
+        style={{ boxShadow: '0 0 18px var(--border-strong)' }}
       />
       <div
         ref={dotRef}

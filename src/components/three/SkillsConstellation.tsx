@@ -88,7 +88,7 @@ export function SkillsConstellation({ skills }: { skills: Skill[] }) {
               }}
               className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
                 active
-                  ? 'bg-[var(--accent-cyan)] text-[#080B16] font-semibold shadow-[0_0_20px_rgba(54,217,245,0.3)]'
+                  ? 'bg-[var(--accent-cyan)] text-[#080B16] font-semibold shadow-[0_0_20px_var(--border-strong)]'
                   : 'glass-panel text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >

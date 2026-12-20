@@ -132,7 +132,7 @@ export function HeroExperience({ profile }: { profile: Profile }) {
             className="mt-7 flex flex-wrap items-center gap-4"
           >
             <div className="glass-panel flex items-center gap-3.5 rounded-2xl p-2.5 pr-4">
-              <div className="relative h-14 w-14 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-gradient-to-br from-[#14243B] to-[#080B16]">
+              <div className="relative h-14 w-14 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-gradient-to-br from-[var(--showcase-from)] to-[var(--showcase-via)]">
                 {profile.avatar_url ? (
                   <Image
                     src={profile.avatar_url}
@@ -170,7 +170,7 @@ export function HeroExperience({ profile }: { profile: Profile }) {
             <MagneticButton>
               <Link
                 href="/projects"
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-cyan)] px-6 py-3 text-sm font-semibold text-[#080B16] shadow-[0_0_30px_rgba(54,217,245,0.35)] transition-transform hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-cyan)] px-6 py-3 text-sm font-semibold text-[#080B16] shadow-[0_0_30px_var(--border-strong)] transition-transform hover:scale-[1.02]"
               >
                 <span>Explore Case Studies</span>
                 <ArrowRight className="h-4 w-4" />
@@ -259,7 +259,7 @@ export function HeroExperience({ profile }: { profile: Profile }) {
                 <div className="relative flex h-48 w-48 items-center justify-center">
                   <div className="absolute inset-0 rounded-full border border-dashed border-[var(--accent-cyan)]/40" />
                   <div className="absolute inset-4 rounded-full border border-[var(--accent-orange)]/35" />
-                  <div className="glass-panel flex h-28 w-28 items-center justify-center rounded-2xl rotate-12 shadow-[0_0_40px_rgba(54,217,245,0.22)]">
+                  <div className="glass-panel flex h-28 w-28 items-center justify-center rounded-2xl rotate-12 shadow-[0_0_40px_var(--border-strong)]">
                     <PrLogo className="h-14 w-14 -rotate-12" />
                   </div>
                 </div>

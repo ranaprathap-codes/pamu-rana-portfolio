@@ -15,7 +15,7 @@ interface SceneProps {
   isDark: boolean;
 }
 
-function ParticlePrismField({ count }: { count: number }) {
+function ParticlePrismField({ count, isDark }: { count: number; isDark: boolean }) {
   const pointsRef = useRef<THREE.Points>(null);
   const progressRef = useRef(0);
 
@@ -24,9 +24,9 @@ function ParticlePrismField({ count }: { count: number }) {
     const target = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
 
-    const cyan = new THREE.Color('#36D9F5');
-    const orange = new THREE.Color('#FF7139');
-    const ice = new THREE.Color('#E9F4FF');
+    const primary = new THREE.Color(isDark ? '#FF7139' : '#36D9F5');
+    const secondary = new THREE.Color(isDark ? '#EF2D3D' : '#FF7139');
+    const highlight = new THREE.Color(isDark ? '#FFF2EB' : '#E9F4FF');
 
     for (let i = 0; i < count; i++) {
       const i3 = i * 3;
@@ -36,7 +36,6 @@ function ParticlePrismField({ count }: { count: number }) {
       const r4 = pseudoRandom(i * 5 + 4);
       const r5 = pseudoRandom(i * 5 + 5);
 
-      // Dispersed nebula start
       const rStart = 4.5 + r1 * 5.5;
       const thetaStart = r2 * Math.PI * 2;
       const phiStart = Math.acos(2 * r3 - 1);
@@ -44,21 +43,20 @@ function ParticlePrismField({ count }: { count: number }) {
       start[i3 + 1] = rStart * Math.sin(phiStart) * Math.sin(thetaStart);
       start[i3 + 2] = rStart * Math.cos(phiStart);
 
-      // Ordered orbital / double-helix prism constellation target
       const t = (i / count) * Math.PI * 6;
       const ringRadius = 2.15 + Math.sin(t * 2) * 0.48;
       target[i3] = Math.cos(t) * ringRadius + (r4 - 0.5) * 0.35;
       target[i3 + 1] = Math.sin(t * 1.5) * 1.25 + (r5 - 0.5) * 0.35;
       target[i3 + 2] = Math.sin(t) * ringRadius + (r1 - 0.5) * 0.35;
 
-      const mixColor = i % 7 === 0 ? orange : i % 3 === 0 ? ice : cyan;
+      const mixColor = i % 7 === 0 ? secondary : i % 3 === 0 ? highlight : primary;
       col[i3] = mixColor.r;
       col[i3 + 1] = mixColor.g;
       col[i3 + 2] = mixColor.b;
     }
 
     return { startPositions: start, targetPositions: target, colors: col };
-  }, [count]);
+  }, [count, isDark]);
 
   const geometry = useMemo(() => {
     const geo = new THREE.BufferGeometry();
@@ -104,11 +102,16 @@ function ParticlePrismField({ count }: { count: number }) {
   );
 }
 
-function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
+function GeometricLogoCore({ tier, isDark }: { tier: 'desktop' | 'tablet'; isDark: boolean }) {
   const coreGroupRef = useRef<THREE.Group>(null);
   const outerRingRef = useRef<THREE.Mesh>(null);
   const innerRingRef = useRef<THREE.Mesh>(null);
   const interactiveLightRef = useRef<THREE.PointLight>(null);
+
+  const coreHex = isDark ? '#110B0A' : '#14243B';
+  const primaryHex = isDark ? '#FF7139' : '#36D9F5';
+  const secondaryHex = isDark ? '#EF2D3D' : '#FF7139';
+  const metallicAccent = isDark ? '#FFF2EB' : '#E9F4FF';
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -154,16 +157,15 @@ function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
         position={[2, 1.5, 3.5]}
         intensity={18}
         distance={14}
-        color="#36D9F5"
+        color={primaryHex}
       />
-      <pointLight position={[-3.5, -2.5, 2]} intensity={10} distance={12} color="#FF7139" />
+      <pointLight position={[-3.5, -2.5, 2]} intensity={11} distance={12} color={secondaryHex} />
 
       <group ref={coreGroupRef}>
-        {/* Primary PR Cybernetic Octahedron Core */}
         <mesh>
           <octahedronGeometry args={[1.05, 0]} />
           <meshPhysicalMaterial
-            color="#14243B"
+            color={coreHex}
             metalness={0.85}
             roughness={0.18}
             clearcoat={1}
@@ -172,30 +174,27 @@ function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
           />
         </mesh>
 
-        {/* Glowing Cyan Wireframe Cage */}
         <mesh scale={1.16}>
           <octahedronGeometry args={[1.05, 0]} />
-          <meshBasicMaterial color="#36D9F5" wireframe transparent opacity={0.45} />
+          <meshBasicMaterial color={primaryHex} wireframe transparent opacity={0.45} />
         </mesh>
 
-        {/* Inner Burnt Orange Energy Tetrahedron */}
         <mesh scale={0.58}>
           <tetrahedronGeometry args={[1, 0]} />
           <meshStandardMaterial
-            color="#FF7139"
-            emissive="#FF7139"
+            color={secondaryHex}
+            emissive={secondaryHex}
             emissiveIntensity={1.35}
             roughness={0.2}
             metalness={0.4}
           />
         </mesh>
 
-        {/* Dual Orbital Telemetry Rings */}
         <mesh ref={outerRingRef}>
           <torusGeometry args={[1.72, 0.022, 16, 80]} />
           <meshStandardMaterial
-            color="#36D9F5"
-            emissive="#36D9F5"
+            color={primaryHex}
+            emissive={primaryHex}
             emissiveIntensity={0.85}
             metalness={0.7}
             roughness={0.2}
@@ -205,8 +204,8 @@ function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
         <mesh ref={innerRingRef}>
           <torusGeometry args={[1.42, 0.016, 12, 64]} />
           <meshStandardMaterial
-            color="#FF7139"
-            emissive="#FF7139"
+            color={secondaryHex}
+            emissive={secondaryHex}
             emissiveIntensity={0.75}
             metalness={0.7}
             roughness={0.2}
@@ -214,11 +213,10 @@ function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
         </mesh>
       </group>
 
-      {/* Floating Technological Artifacts */}
       <Float speed={1.6} rotationIntensity={0.6} floatIntensity={0.8}>
         <mesh position={[-2.6, 1.35, -0.8]} scale={0.34}>
           <icosahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial color="#36D9F5" metalness={0.8} roughness={0.2} wireframe />
+          <meshStandardMaterial color={primaryHex} metalness={0.8} roughness={0.2} wireframe />
         </mesh>
       </Float>
 
@@ -226,7 +224,7 @@ function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
         <mesh position={[2.65, -1.15, -0.6]} scale={0.3}>
           <dodecahedronGeometry args={[1, 0]} />
           <meshPhysicalMaterial
-            color="#E9F4FF"
+            color={metallicAccent}
             metalness={0.9}
             roughness={0.12}
             clearcoat={0.8}
@@ -239,8 +237,8 @@ function GeometricLogoCore({ tier }: { tier: 'desktop' | 'tablet' }) {
           <mesh position={[2.25, 1.55, -1.4]} scale={0.22}>
             <torusKnotGeometry args={[1, 0.32, 64, 12]} />
             <meshStandardMaterial
-              color="#FF7139"
-              emissive="#FF7139"
+              color={secondaryHex}
+              emissive={secondaryHex}
               emissiveIntensity={0.45}
               metalness={0.75}
               roughness={0.25}
@@ -273,6 +271,8 @@ function RigCamera({ children }: { children: React.ReactNode }) {
 
 export default function HeroScene({ tier, isDark }: SceneProps) {
   const particleCount = tier === 'desktop' ? 950 : 420;
+  const primaryHex = isDark ? '#FF7139' : '#36D9F5';
+  const ambientTint = isDark ? '#FFF2EB' : '#E9F4FF';
 
   return (
     <Canvas
@@ -285,18 +285,18 @@ export default function HeroScene({ tier, isDark }: SceneProps) {
       aria-label="Interactive 3D geometric universe visualization"
     >
       <ambientLight intensity={isDark ? 0.45 : 0.75} />
-      <directionalLight position={[4, 5, 5]} intensity={1.6} color="#E9F4FF" />
-      <directionalLight position={[-4, -3, -2]} intensity={0.8} color="#36D9F5" />
+      <directionalLight position={[4, 5, 5]} intensity={1.6} color={ambientTint} />
+      <directionalLight position={[-4, -3, -2]} intensity={0.8} color={primaryHex} />
 
       <RigCamera>
-        <GeometricLogoCore tier={tier} />
-        <ParticlePrismField count={particleCount} />
+        <GeometricLogoCore tier={tier} isDark={isDark} />
+        <ParticlePrismField count={particleCount} isDark={isDark} />
         <Sparkles
           count={tier === 'desktop' ? 55 : 25}
           scale={7.5}
           size={1.6}
           speed={0.3}
-          color="#36D9F5"
+          color={primaryHex}
           opacity={0.55}
         />
       </RigCamera>
