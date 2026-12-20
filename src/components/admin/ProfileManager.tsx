@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { saveProfile } from '@/app/admin/actions';
+import { authClient } from '@/lib/auth-client';
 import type { EducationItem, Profile } from '@/types/database';
 
 export function ProfileManager({ initialProfile }: { initialProfile: Profile }) {
@@ -24,6 +25,34 @@ export function ProfileManager({ initialProfile }: { initialProfile: Profile }) 
   const [resumeUrl, setResumeUrl] = useState(initialProfile.resume_url || '');
   const [interestsText, setInterestsText] = useState(initialProfile.interests.join(', '));
   const [education, setEducation] = useState<EducationItem[]>(initialProfile.education);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters.');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+      });
+      if (error) {
+        toast.error(error.message || 'Could not update password.');
+        return;
+      }
+      toast.success('Admin password updated.');
+      setCurrentPassword('');
+      setNewPassword('');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +85,7 @@ export function ProfileManager({ initialProfile }: { initialProfile: Profile }) 
   };
 
   return (
+    <>
     <form onSubmit={handleSave} className="glass-panel rounded-3xl p-6 space-y-6">
       <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
         <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
@@ -299,6 +329,47 @@ export function ProfileManager({ initialProfile }: { initialProfile: Profile }) 
           </div>
         ))}
       </div>
-    </form>
+  </form>
+
+  <form onSubmit={handlePasswordChange} className="glass-panel mt-6 rounded-3xl p-6 space-y-4">
+    <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+      Administrator Security — Change Password
+    </h3>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label className="block text-xs font-medium text-[var(--text-secondary)]">
+          Current Password
+        </label>
+        <input
+          type="password"
+          required
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 px-3 py-2 text-sm text-[var(--text-primary)]"
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-medium text-[var(--text-secondary)]">
+          New Password (min 8 chars)
+        </label>
+        <input
+          type="password"
+          required
+          minLength={8}
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 px-3 py-2 text-sm text-[var(--text-primary)]"
+        />
+      </div>
+    </div>
+    <button
+      type="submit"
+      disabled={changingPassword}
+      className="rounded-full border border-[var(--border-strong)] bg-[var(--accent-cyan-soft)] px-5 py-2 text-xs font-semibold text-[var(--accent-cyan)]"
+    >
+      {changingPassword ? 'Updating...' : 'Update Password'}
+    </button>
+  </form>
+  </>
   );
 }

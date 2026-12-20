@@ -40,6 +40,7 @@ export function Navbar({ searchData, social }: NavbarProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const isAdminPath = pathname.startsWith('/admin');
+  const isChronicle = pathname.startsWith('/diary');
 
   if (isAdminPath) {
     return null;
@@ -54,7 +55,14 @@ export function Navbar({ searchData, social }: NavbarProps) {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 backdrop-blur-xl">
+      <header
+        className={cn(
+          'sticky top-0 z-50 transition-colors duration-300',
+          isChronicle
+            ? 'newsprint-surface border-b-2 border-[var(--paper-ink)]'
+            : 'border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 backdrop-blur-xl'
+        )}
+      >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
@@ -62,11 +70,23 @@ export function Navbar({ searchData, social }: NavbarProps) {
           >
             <PrLogo className="transition-transform duration-300 group-hover:scale-105" />
             <div className="flex flex-col">
-              <span className="font-display text-sm font-bold tracking-tight text-[var(--text-primary)]">
+              <span
+                className={cn(
+                  'text-sm font-bold tracking-tight',
+                  isChronicle
+                    ? 'font-editorial text-[var(--paper-ink)]'
+                    : 'font-display text-[var(--text-primary)]'
+                )}
+              >
                 PAMU RANA PRATHAP
               </span>
-              <span className="font-mono text-[10px] tracking-[0.18em] text-[var(--accent-cyan)] uppercase">
-                Digital Universe
+              <span
+                className={cn(
+                  'font-mono text-[10px] tracking-[0.18em] uppercase',
+                  isChronicle ? 'text-[var(--paper-accent)]' : 'text-[var(--accent-cyan)]'
+                )}
+              >
+                {isChronicle ? 'The Rana Chronicle' : 'Digital Universe'}
               </span>
             </div>
           </Link>
@@ -81,8 +101,13 @@ export function Navbar({ searchData, social }: NavbarProps) {
                   href={link.href}
                   className={cn(
                     'relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+                    isChronicle && 'font-newspaper',
                     active
-                      ? 'text-[var(--text-primary)]'
+                      ? isChronicle
+                        ? 'text-[var(--paper-ink)] font-semibold'
+                        : 'text-[var(--text-primary)]'
+                      : isChronicle
+                      ? 'text-[var(--paper-muted)] hover:text-[var(--paper-ink)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
@@ -90,7 +115,12 @@ export function Navbar({ searchData, social }: NavbarProps) {
                     <motion.span
                       layoutId="nav-pill"
                       transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-full border border-[var(--border-strong)] bg-[var(--accent-cyan-soft)]"
+                      className={cn(
+                        'absolute inset-0 -z-10 rounded-full border',
+                        isChronicle
+                          ? 'border-[var(--paper-accent)]/50 bg-[var(--paper-accent)]/12'
+                          : 'border-[var(--border-strong)] bg-[var(--accent-cyan-soft)]'
+                      )}
                     />
                   )}
                   {link.label}
@@ -103,18 +133,33 @@ export function Navbar({ searchData, social }: NavbarProps) {
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="hidden items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:inline-flex"
+              className={cn(
+                'hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors sm:inline-flex',
+                isChronicle
+                  ? 'border-[var(--paper-rule)] bg-[var(--paper-surface)] text-[var(--paper-ink)] hover:border-[var(--paper-accent)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+              )}
               aria-label="Open command palette (Ctrl+K)"
             >
-              <Command className="h-3.5 w-3.5 text-[var(--accent-cyan)]" />
+              <Command
+                className={cn(
+                  'h-3.5 w-3.5',
+                  isChronicle ? 'text-[var(--paper-accent)]' : 'text-[var(--accent-cyan)]'
+                )}
+              />
               <span>Search</span>
-              <kbd className="rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
+              <kbd className="rounded bg-black/15 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
             </button>
 
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:hidden"
+              className={cn(
+                'inline-flex h-9 w-9 items-center justify-center rounded-full border sm:hidden',
+                isChronicle
+                  ? 'border-[var(--paper-rule)] text-[var(--paper-ink)]'
+                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+              )}
               aria-label="Open command palette"
             >
               <Command className="h-4 w-4" />
@@ -123,7 +168,12 @@ export function Navbar({ searchData, social }: NavbarProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--accent-cyan)]"
+              className={cn(
+                'inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+                isChronicle
+                  ? 'border-[var(--paper-rule)] text-[var(--paper-ink)] hover:border-[var(--paper-accent)] hover:text-[var(--paper-accent)]'
+                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--accent-cyan)]'
+              )}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
@@ -133,7 +183,12 @@ export function Navbar({ searchData, social }: NavbarProps) {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] md:hidden"
+              className={cn(
+                'inline-flex h-9 w-9 items-center justify-center rounded-full border md:hidden',
+                isChronicle
+                  ? 'border-[var(--paper-rule)] text-[var(--paper-ink)]'
+                  : 'border-[var(--border-subtle)] text-[var(--text-primary)]'
+              )}
               aria-expanded={mobileOpen}
               aria-label="Toggle navigation menu"
             >
@@ -149,7 +204,12 @@ export function Navbar({ searchData, social }: NavbarProps) {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.22 }}
-              className="overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] md:hidden"
+              className={cn(
+                'overflow-hidden border-t md:hidden',
+                isChronicle
+                  ? 'newsprint-surface border-[var(--paper-rule)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-primary)]'
+              )}
             >
               <nav aria-label="Mobile navigation" className="flex flex-col gap-1 px-4 py-4">
                 {NAV_LINKS.map((link) => {
@@ -162,8 +222,13 @@ export function Navbar({ searchData, social }: NavbarProps) {
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         'rounded-xl px-4 py-2.5 text-sm font-medium transition-colors',
+                        isChronicle && 'font-newspaper',
                         active
-                          ? 'bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan)]'
+                          ? isChronicle
+                            ? 'bg-[var(--paper-accent)]/15 text-[var(--paper-accent)] font-semibold'
+                            : 'bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan)]'
+                          : isChronicle
+                          ? 'text-[var(--paper-ink)] hover:bg-black/5'
                           : 'text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]'
                       )}
                     >
