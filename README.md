@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PR — Personal Digital Universe
 
-## Getting Started
+Personal portfolio, 3D creative developer showcase, engineering blog, vintage editorial diary, and private Supabase-backed CMS for **Pamu Rana Prathap**.
 
-First, run the development server:
+## Tech Stack
+- **Frontend**: Next.js App Router (`16.5`), React `19`, TypeScript, Tailwind CSS v4
+- **3D & Motion**: Three.js, React Three Fiber, Drei, GSAP + ScrollTrigger, Framer Motion, Lenis
+- **Backend**: Supabase (PostgreSQL, Auth, Storage, Row Level Security)
+- **Content & Validation**: React Hook Form, Zod, React Markdown, remark-gfm, Shiki, Lucide React, Sonner
+- **Hosting & Telemetry**: Vercel, `@vercel/analytics`, `@vercel/speed-insights`
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Routes
+- `/` — Cinematic 3D Hero & Scroll-Driven Storytelling Homepage
+- `/about` — Biography, Academic Timeline (CBIT Hyderabad, Diploma in CSE, 10th), and Skills Matrix
+- `/projects` & `/projects/[slug]` — Product Case Studies (`V-SURAKSHA`, `ClientLoop`, and CMS projects)
+- `/blog` & `/blog/[slug]` + `/rss.xml` — The Engineering Log (Shiki code highlighting, TOC, categories, tags, search, pagination)
+- `/diary` & `/diary/[slug]` — The Rana Chronicle (Vintage editorial newspaper aesthetic + moderated reader comments)
+- `/contact` — Validated contact form & direct links (Email, GitHub, LinkedIn, LeetCode)
+- `/admin/login` & `/admin` — Server-verified Private CMS (Dashboard, Blog, Diary, Projects, Skills, Media, Profile, Moderation)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Setup
+1. Copy `.env.example` to `.env.local` and configure Supabase keys:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Apply Supabase migrations in `supabase/migrations/`:
+   - `202612200001_initial_schema.sql`
+   - `202612200002_seed_data.sql`
+3. Install dependencies and run the development server:
+   ```bash
+   npm install
+   npm run dev
+   ```
