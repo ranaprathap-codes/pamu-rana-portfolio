@@ -27,7 +27,11 @@ loadEnvFile(path.join(process.cwd(), '.env.local'));
 loadEnvFile(path.join(process.cwd(), '.env'));
 
 const connectionString =
-  process.env.DATABASE_URL || process.env.DATABASE_URL_POOLED || process.env.POSTGRES_URL;
+  process.env.DATABASE_URL_UNPOOLED ||
+  process.env.POSTGRES_URL_NON_POOLING ||
+  process.env.DATABASE_URL ||
+  process.env.DATABASE_URL_POOLED ||
+  process.env.POSTGRES_URL;
 
 if (!connectionString) {
   console.error('Missing DATABASE_URL in environment or .env.local');

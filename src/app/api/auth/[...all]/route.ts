@@ -1,12 +1,13 @@
 import { toNextJsHandler } from 'better-auth/next-js';
 import { NextResponse } from 'next/server';
 import { getAllowedAdminEmail, getAuth } from '@/lib/auth';
-import { dbQuery, isDatabaseConfigured } from '@/lib/db';
+import { dbQuery, ensureDatabaseSchema, isDatabaseConfigured } from '@/lib/db';
 
 export async function GET(request: Request) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: 'Database is not configured.' }, { status: 503 });
   }
+  await ensureDatabaseSchema();
   const handler = toNextJsHandler(getAuth());
   return handler.GET(request);
 }
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: 'Database is not configured.' }, { status: 503 });
   }
+  await ensureDatabaseSchema();
 
   const url = new URL(request.url);
   if (url.pathname.endsWith('/sign-up/email')) {
