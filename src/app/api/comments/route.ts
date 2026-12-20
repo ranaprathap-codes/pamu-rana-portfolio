@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (parsed.data.company && parsed.data.company.length > 0) {
+    if (parsed.data._hp_note && parsed.data._hp_note.length > 0) {
       return NextResponse.json({
         ok: true,
         message: 'Comment submitted for moderation.',

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { CheckCircle2, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { contactFormSchema } from '@/lib/validators';
 import type { z } from 'zod';
 
@@ -12,6 +12,7 @@ type ContactValues = z.input<typeof contactFormSchema>;
 
 export function ContactForm() {
   const [sent, setSent] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -25,11 +26,13 @@ export function ContactForm() {
       email: '',
       subject: '',
       message: '',
-      website: '',
+      _hp_trap: '',
     },
   });
 
   const onSubmit = async (values: ContactValues) => {
+    setServerError(null);
+    setSent(false);
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
@@ -38,37 +41,71 @@ export function ContactForm() {
       });
       const json = await res.json();
       if (!res.ok) {
-        toast.error(json.error || 'Could not send message.');
+        const msg = json.error || 'Could not send message.';
+        setServerError(msg);
+        toast.error(msg);
         return;
       }
       toast.success(json.message || 'Message sent!');
       setSent(true);
       reset();
     } catch {
-      toast.error('Network error while sending message.');
+      const msg = 'Network error while sending message.';
+      setServerError(msg);
+      toast.error(msg);
     }
   };
 
+  const onInvalid = () => {
+    toast.error('Please fill in all required fields accurately.');
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5">
+    <form
+      onSubmit={handleSubmit(onSubmit, onInvalid)}
+      noValidate
+      className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5"
+    >
       <div>
         <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
           Send a Direct Message
         </h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          Validated &amp; delivered straight to the private inbox.
+          Validated &amp; delivered straight to Pamu Rana Prathap&apos;s private CMS inbox.
         </p>
       </div>
 
-      {/* Honeypot */}
-      <input
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-        className="hidden"
-        {...register('website')}
-      />
+      {/* Honeypot (non-autofill name) */}
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="hp-trap">Leave this field empty</label>
+        <input
+          id="hp-trap"
+          type="text"
+          tabIndex={-1}
+          autoComplete="new-password"
+          {...register('_hp_trap')}
+        />
+      </div>
+
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-300"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{serverError}</span>
+        </div>
+      )}
+
+      {sent && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>Thank you! Your message has been delivered to the private inbox.</span>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -137,12 +174,6 @@ export function ContactForm() {
           <Send className="h-4 w-4" />
           {isSubmitting ? 'Sending...' : 'Send Message'}
         </button>
-
-        {sent && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
-            <CheckCircle2 className="h-4 w-4" /> Message received!
-          </span>
-        )}
       </div>
     </form>
   );

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { Send } from 'lucide-react';
+import { AlertCircle, Send } from 'lucide-react';
 import { diaryCommentSchema } from '@/lib/validators';
 import { z } from 'zod';
 
@@ -12,6 +12,8 @@ type CommentValues = z.input<typeof diaryCommentSchema>;
 
 export function DiaryCommentForm({ diaryEntryId }: { diaryEntryId: string }) {
   const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -24,11 +26,13 @@ export function DiaryCommentForm({ diaryEntryId }: { diaryEntryId: string }) {
       author_name: '',
       author_email: '',
       content: '',
-      company: '',
+      _hp_note: '',
     },
   });
 
   const onSubmit = async (values: CommentValues) => {
+    setServerError(null);
+    setSubmitted(false);
     try {
       const res = await fetch('/api/comments', {
         method: 'POST',
@@ -37,7 +41,9 @@ export function DiaryCommentForm({ diaryEntryId }: { diaryEntryId: string }) {
       });
       const json = await res.json();
       if (!res.ok) {
-        toast.error(json.error || 'Could not submit note.');
+        const msg = json.error || 'Could not submit note.';
+        setServerError(msg);
+        toast.error(msg);
         return;
       }
       toast.success(json.message || 'Submitted for moderation.');
@@ -47,16 +53,23 @@ export function DiaryCommentForm({ diaryEntryId }: { diaryEntryId: string }) {
         author_name: '',
         author_email: '',
         content: '',
-        company: '',
+        _hp_note: '',
       });
     } catch {
-      toast.error('Network error submitting comment.');
+      const msg = 'Network error submitting comment.';
+      setServerError(msg);
+      toast.error(msg);
     }
+  };
+
+  const onInvalid = () => {
+    toast.error('Please enter your name and note.');
   };
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, onInvalid)}
+      noValidate
       className="border border-[var(--paper-rule)] bg-[var(--paper-surface)] p-6 space-y-4"
     >
       <h3 className="font-editorial text-xl font-bold text-[var(--paper-ink)]">
@@ -67,14 +80,26 @@ export function DiaryCommentForm({ diaryEntryId }: { diaryEntryId: string }) {
       </p>
 
       {/* Honeypot */}
-      <input
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-        className="hidden"
-        {...register('company')}
-      />
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="hp-note">Leave empty</label>
+        <input
+          id="hp-note"
+          type="text"
+          tabIndex={-1}
+          autoComplete="new-password"
+          {...register('_hp_note')}
+        />
+      </div>
+
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-500"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{serverError}</span>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

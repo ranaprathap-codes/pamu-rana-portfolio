@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (parsed.data.website && parsed.data.website.length > 0) {
+    if (parsed.data._hp_trap && parsed.data._hp_trap.length > 0) {
       return NextResponse.json({ ok: true, message: 'Message received.' });
     }
 

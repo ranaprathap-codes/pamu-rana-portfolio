@@ -48,8 +48,8 @@ export const contactFormSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().trim().email('Please enter a valid email address').max(200),
   subject: z.string().trim().min(2, 'Subject must be at least 2 characters').max(200),
-  message: z.string().trim().min(10, 'Message must be at least 10 characters').max(5000),
-  website: z.string().max(0).optional(), // Honeypot field
+  message: z.string().trim().min(3, 'Message must be at least 3 characters').max(5000),
+  _hp_trap: z.string().optional(),
 });
 
 export const diaryCommentSchema = z.object({
@@ -63,7 +63,7 @@ export const diaryCommentSchema = z.object({
     .optional()
     .or(z.literal('')),
   content: z.string().trim().min(3, 'Comment must be at least 3 characters').max(2000),
-  company: z.string().max(0).optional(), // Honeypot field
+  _hp_note: z.string().optional(),
 });
 
 export const projectInputSchema = z.object({
